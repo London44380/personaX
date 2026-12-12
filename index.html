@@ -305,7 +305,7 @@ function draw3d() {
 }
 const render = () => { draw2d(); draw3d(); };
 
-const es = new EventSource('/events');
+const es = new EventSource('/events?token=' + encodeURIComponent(TOKEN));
 es.onmessage = e => {
   const d = JSON.parse(e.data);
   const b = $('badge'); b.className = d.state;

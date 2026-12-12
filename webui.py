@@ -4,6 +4,7 @@ import threading
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs
 
 INDEX = Path(__file__).with_name("index.html")
 HEADERS = {
@@ -89,13 +90,17 @@ def serve(hub, port, api, token):
         def do_GET(self):
             if self.headers.get("Host") not in hosts:
                 return self._send(403, "text/plain", b"forbidden")
-            if self.path == "/":
+            path, _, query = self.path.partition("?")
+            if path == "/":
                 page = INDEX.read_text().replace("__TOKEN__", token)
                 return self._send(200, "text/html; charset=utf-8", page.encode())
-            if self.path.startswith("/api/"):
+            if path.startswith("/api/"):
                 return self._api("GET")
-            if self.path != "/events":
+            if path != "/events":
                 return self._send(404, "text/plain", b"not found")
+            qtoken = parse_qs(query).get("token", [""])[0]
+            if not hmac.compare_digest(qtoken, token):
+                return self._send(403, "text/plain", b"forbidden")
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             for k, v in HEADERS.items():
