@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PersonaX</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg:#0b0e14; --panel:#121722; --panel2:#171d2b; --line:#232b3d; --txt:#d7dce6; --dim:#7d879c;
+    --acc:#5b9dff; --ok:#2fbf71; --bad:#ff5468; --warn:#e5a93d;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--txt); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line);
+           background:linear-gradient(180deg,#10151f,var(--bg)); }
+  header h1 { font-size:16px; margin:0; font-weight:650; letter-spacing:.02em; }
+  header h1 span { color:var(--acc); }
+  .tag { font-size:11px; padding:2px 8px; border-radius:99px; background:#3b2a73; color:#c9b8ff; display:none; }
+  .tag.warn { background:#4a3510; color:#f3c46b; }
+  main { display:grid; grid-template-columns:340px 1fr; gap:16px; padding:16px 22px 28px; max-width:1500px; margin:0 auto; }
+  @media (max-width:960px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card + .card { margin-top:14px; }
+  .card h2 { margin:0 0 10px; font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--dim); font-weight:600;
+             display:flex; justify-content:space-between; align-items:center; }
+  select, button, input[type=text] { font:inherit; color:var(--txt); background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  select, input[type=text] { width:100%; }
+  button { cursor:pointer; transition:.15s; }
+  button:hover:not(:disabled) { border-color:var(--acc); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#04101f; font-weight:650; }
+  button.small { padding:3px 9px; font-size:12px; text-transform:none; letter-spacing:0; }
+  .btns { display:flex; gap:8px; margin-top:12px; } .btns button { flex:1; }
+  #nets { max-height:300px; overflow:auto; margin:0; padding:0; list-style:none; }
+  #nets li { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; cursor:pointer; border:1px solid transparent; }
+  #nets li:hover { background:var(--panel2); }
+  #nets li.sel { background:#16233b; border-color:var(--acc); }
+  #nets li.off { opacity:.35; cursor:not-allowed; }
+  .nm { flex:1; min-width:0; } .nm b { display:block; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nm small { color:var(--dim); }
+  .bars { display:flex; gap:2px; align-items:flex-end; height:16px; }
+  .bars i { width:4px; background:#2c3548; border-radius:1px; } .bars i.on { background:var(--acc); }
+  .seg { display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { flex:1; border:0; border-radius:0; background:transparent; }
+  .seg button.on { background:var(--acc); color:#04101f; font-weight:650; }
+  .msg { margin-top:10px; font-size:12px; color:var(--bad); min-height:16px; }
+  .hero { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  #badge { padding:12px 22px; border-radius:10px; font-weight:750; letter-spacing:.08em; font-size:18px; background:#252d40; color:var(--dim); }
+  #badge.EMPTY { background:#12361f; color:var(--ok); box-shadow:0 0 24px #2fbf7133; }
+  #badge.PRESENT { background:#3d1119; color:var(--bad); box-shadow:0 0 28px #ff546855; }
+  #badge.CALIB { background:#3a2c0d; color:var(--warn); }
+  .stats { display:flex; gap:22px; flex-wrap:wrap; }
+  .stat small { display:block; color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.1em; }
+  .stat b { font-size:20px; font-variant-numeric:tabular-nums; font-weight:600; }
+  canvas { display:block; width:100%; background:#080b11; border:1px solid var(--line); border-radius:8px; }
+  #c2d { height:170px; } #c3d { height:420px; cursor:grab; } #c3d:active { cursor:grabbing; }
+  .note { color:var(--dim); font-size:12px; margin:8px 0 0; }
+  button.active { border-color:var(--acc); background:#16233b; }
+  .target { color:var(--dim); margin-top:10px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>◉</span> PersonaX</h1>
+  <span class="tag" id="demo">DEMO — simulated data</span>
+  <span class="tag warn" id="noroot">without sudo: listening is impossible</span>
+</header>
+<main>
+  <aside>
+    <div class="card">
+      <h2>Listening interface</h2>
+      <select id="iface"></select>
+    </div>
+    <div class="card">
+      <h2>Wi-Fi network <button class="small" id="scan">Scan</button></h2>
+      <ul id="nets"></ul>
+      <div class="note" id="netinfo">Choose your own access point.</div>
+      <label class="note" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer">
+        <input type="checkbox" id="auth" disabled style="margin-top:2px">
+        <span>I confirm I'm authorized to listen to this Wi-Fi network (mine, or with its owner's consent).</span>
+      </label>
+    </div>
+    <div class="card">
+      <h2>Generated traffic (optional)</h2>
+      <input id="ping" type="text" inputmode="decimal" placeholder="Local IP, e.g. 192.168.x.x" autocomplete="off" spellcheck="false">
+      <div class="note">IP of one of your devices on 2.4 GHz Wi-Fi that's always awake (TV, smart plug…). The tool pings it 20 times a second: more frames, so a cleaner signal. Local network only.</div>
+    </div>
+    <div class="card">
+      <h2>Sensitivity</h2>
+      <div class="seg" id="sens">
+        <button data-v="low">Low</button><button data-v="normal" class="on">Normal</button><button data-v="high">High</button>
+      </div>
+      <div class="btns">
+        <button class="primary" id="start">Start</button>
+        <button id="recal" disabled>Recalibrate</button>
+        <button id="stop" disabled>Stop</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="card">
+      <h2>Validation (labeling)</h2>
+      <div class="btns" style="margin-top:0">
+        <button id="lab-vide" disabled>Empty room</button>
+        <button id="lab-move" disabled>I'm moving</button>
+      </div>
+      <div class="btns"><button id="lab-stop" disabled>Stop labeling</button></div>
+      <div class="note" id="labinfo"></div>
+    </div>
+  </aside>
+  <section>
+    <div class="card">
+      <div class="hero">
+        <div id="badge">IDLE</div>
+        <div class="stats">
+          <div class="stat"><small>Mean RSSI</small><b id="mean">–</b></div>
+          <div class="stat"><small>Std deviation</small><b id="std">–</b></div>
+          <div class="stat"><small>Equiv. threshold</small><b id="thr">–</b></div>
+          <div class="stat"><small>CUSUM score</small><b id="cusum">–</b></div>
+          <div class="stat"><small>Slow peak</small><b id="peak">–</b></div>
+          <div class="stat"><small>Frames/s</small><b id="n">–</b></div>
+          <div class="stat"><small>Retransmissions</small><b id="retry">–</b></div>
+          <div class="stat"><small>BFI (frames/s)</small><b id="bfirate">–</b></div>
+        </div>
+      </div>
+      <div class="target" id="target"></div>
+    </div>
+    <div class="card">
+      <h2>Signal activity</h2>
+      <canvas id="c2d"></canvas>
+      <p class="note">RSSI standard deviation per second; dashed line: detection threshold.</p>
+    </div>
+    <div class="card">
+      <h2>3D signal spectrogram</h2>
+      <canvas id="c3d"></canvas>
+      <p class="note">x = frequency (log scale, 0.1 to 5 Hz), z = time (last 60 seconds), height = Lomb-Scargle
+      power (noise alone ≈ 1). Walking spreads energy between 0.5 and 5 Hz. An isolated peak between 0.1 and 0.6 Hz
+      ("slow peak") may come from breathing, but could also be an artifact: indicative only.
+      This is <b>not</b> a position in the room: a single sensor can't give you that. Drag to rotate.</p>
+    </div>
+    <div class="card">
+      <h2>Beamforming Feedback (BFI) <span class="tag warn" id="bfi-none" style="display:none">no frames received</span></h2>
+      <div class="stats">
+        <div class="stat"><small>VHT (cat. 21)</small><b id="bfi-vht">–</b></div>
+        <div class="stat"><small>HE (cat. 30)</small><b id="bfi-he">–</b></div>
+        <div class="stat"><small>Total (60 s)</small><b id="bfi-total">–</b></div>
+        <div class="stat"><small>Active clients</small><b id="bfi-clients">–</b></div>
+      </div>
+      <p class="note">When one of your Wi-Fi 5/6 devices downloads something, it sends your access point, <b>in the
+      clear</b>, a detailed measurement of the radio channel (richer than plain RSSI). Captured here passively, on
+      YOUR network only (never your neighbors'), it is only counted and displayed for now: <b>no pose, silhouette or
+      position is derived from it</b> — that would need an additional trained model. Rate at 0: either no recent
+      device is downloading right now, or this interface/channel doesn't support it (e.g. the Alfa on 2.4 GHz).</p>
+    </div>
+  </section>
+</main>
+<script>
+const TOKEN = document.querySelector('meta[name=token]').content;
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': TOKEN, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+const say = t => $('msg').textContent = t || '';
+
+let nets = [], ifaces = [], selBssid = null, sens = 'normal', running = false;
+// Display labels only: the keys below (IDLE/CALIB/EMPTY/PRESENT/NO-DATA) are the server's protocol state names
+// and must stay exactly as sent by rssi_presence.py (also used as CSS classes on #badge).
+const LABEL = { IDLE: 'IDLE', CALIB: 'LEARNING', EMPTY: 'QUIET', PRESENT: 'MOTION', 'NO-DATA': 'NO DATA' };
+
+function curIface() { return ifaces.find(i => i.name === $('iface').value); }
+function supported(n) { const i = curIface(); return !i || i.channels.includes(n.chan); }
+
+function renderNets() {
+  const ul = $('nets'); ul.replaceChildren();
+  if (!nets.length) { ul.append(el('li', '', 'No network — click Scan.')); return; }
+  for (const n of nets) {
+    const ok = supported(n), li = el('li', (n.bssid === selBssid ? 'sel ' : '') + (ok ? '' : 'off'));
+    if (!ok) li.title = 'Channel not supported by this interface (2.4 GHz only?)';
+    const nm = el('div', 'nm'); nm.append(el('b', '', n.ssid), el('small', '', `${n.band} · channel ${n.chan}${n.secure ? ' · 🔒' : ''}`));
+    const bars = el('div', 'bars'); const lv = Math.ceil(n.signal / 25);
+    [6, 9, 12, 16].forEach((h, i) => { const b = el('i', i < lv ? 'on' : ''); b.style.height = h + 'px'; bars.append(b); });
+    li.append(nm, bars);
+    li.onclick = () => {
+      if (!ok) return;
+      selBssid = n.bssid;
+      $('auth').checked = false;   // new network choice = confirmation must be given again
+      renderNets();
+    };
+    ul.append(li);
+  }
+  $('auth').disabled = !selBssid;
+  if (!selBssid) $('auth').checked = false;
+}
+
+async function loadIfaces() {
+  ifaces = await api('/api/ifaces');
+  const s = $('iface'); s.replaceChildren();
+  for (const i of ifaces) {
+    // append() returns undefined: create the option, set its value (= the interface name), then append it
+    const band = i.channels.some(c => c > 14) ? '2.4+5 GHz' : '2.4 GHz';
+    const o = el('option', '', `${i.name} (${i.type}, ${band}${i.bfi_capable ? ' · BFI-capable' : ''})`);
+    o.value = i.name; s.append(o);
+  }
+  if (!ifaces.length) s.append(el('option', '', 'No Wi-Fi interface detected'));
+  // Preference order: already in monitor mode > an external adapter (name wlx…, i.e. not soldered to the
+  // motherboard) that's 5 GHz + BFI-capable > any external 5 GHz adapter > any external adapter > nothing
+  // chosen (never the internal card by default — an external 5 GHz/BFI-capable card, when you have one, is
+  // preferred over the internal one, so it stays free for other uses such as a Wi-Fi hotspot).
+  const ext = ifaces.filter(i => i.name.startsWith('wlx'));
+  const pick = ifaces.find(i => i.type === 'monitor')
+    || ext.find(i => i.bfi_capable && i.channels.some(c => c > 14))
+    || ext.find(i => i.channels.some(c => c > 14))
+    || ext[0];
+  if (pick) s.value = pick.name;
+}
+async function doScan() {
+  $('scan').disabled = true; $('scan').textContent = '…'; say('');
+  try { nets = await api('/api/scan'); if (!nets.some(n => n.bssid === selBssid)) selBssid = null; } catch (e) { say(e.message); }
+  $('scan').disabled = false; $('scan').textContent = 'Scan'; renderNets();
+}
+function setRunning(v) { running = v; $('recal').disabled = $('stop').disabled = !v; $('start').textContent = v ? 'Apply' : 'Start'; }
+
+$('scan').onclick = doScan;
+$('iface').onchange = renderNets;
+$('sens').onclick = e => { const b = e.target.closest('button'); if (!b) return; sens = b.dataset.v; [...$('sens').children].forEach(x => x.classList.toggle('on', x === b)); };
+$('start').onclick = async () => {
+  if (!selBssid) return say('Choose a network first.');
+  if (!$('auth').checked) return say('Check the authorization box before starting.');
+  say('');
+  $('start').disabled = true;
+  try {
+    await api('/api/start', { iface: $('iface').value, bssid: selBssid, sensitivity: sens, ping: $('ping').value.trim(), authorized: $('auth').checked === true });
+    series.length = hist.length = 0; setRunning(true);
+  } catch (e) { say(e.message); }
+  $('start').disabled = false;
+};
+// 'vide' and 'mouvement' below are the server's internal label names (rssi_presence.py Labeler.NAMES) — kept as-is,
+// only the displayed text is translated.
+const LABINFO = "For “Empty room”, leave the room and close the door; for “I'm moving”, walk normally. 10 min each is enough for a first measurement. Report: sudo python3 /opt/rssi-presence/label_report.py";
+async function setLabel(name) { say(''); try { await api('/api/label', { label: name }); } catch (e) { say(e.message); } }
+$('lab-vide').onclick = () => setLabel('vide');
+$('lab-move').onclick = () => setLabel('mouvement');
+$('lab-stop').onclick = () => setLabel(null);
+$('stop').onclick = async () => { try { await api('/api/stop', {}); setRunning(false); } catch (e) { say(e.message); } };
+$('recal').onclick = async () => { try { await api('/api/recalibrate', {}); series.length = hist.length = 0; } catch (e) { say(e.message); } };
+
+const ROWS = 60, hist = [], series = [];
+const FREQS = Array.from({ length: 48 }, (_, i) => 0.1 * Math.pow(50, i / 47)), COLS = FREQS.length;  // = SPEC_FREQS
+let thr = null, yaw = 0.6, pitch = 0.55;
+function fit(c) {
+  const r = devicePixelRatio || 1, b = c.getBoundingClientRect();
+  if (c.width !== Math.round(b.width * r)) { c.width = Math.round(b.width * r); c.height = Math.round(b.height * r); }
+  return [c.width, c.height, r];
+}
+function draw2d() {
+  const c = $('c2d'), [W, H, r] = fit(c), g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const ymax = Math.max(2, thr || 0, ...series) * 1.2, padL = 36 * r;
+  const X = i => padL + (W - padL) * i / (ROWS * 2 - 1), Y = v => H - 14 * r - (H - 24 * r) * v / ymax;
+  g.fillStyle = '#7d879c'; g.font = `${11 * r}px sans-serif`;
+  g.fillText(ymax.toFixed(1), 2, 12 * r); g.fillText('0', 2, H - 14 * r);
+  if (thr !== null) { g.strokeStyle = '#e5a93d'; g.setLineDash([6 * r, 6 * r]); g.beginPath(); g.moveTo(padL, Y(thr)); g.lineTo(W, Y(thr)); g.stroke(); g.setLineDash([]); }
+  g.strokeStyle = '#5b9dff'; g.lineWidth = 2 * r; g.beginPath();
+  series.slice(-ROWS * 2).forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)));
+  g.stroke(); g.lineWidth = 1;
+}
+function proj(x, y, z, W, H) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const X = x * cy + z * sy; let Z = -x * sy + z * cy;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const Y = y * cp - Z * sp; Z = y * sp + Z * cp;
+  const s = 70 / (70 + Z), U = W / 30;
+  return [W / 2 + X * s * U, H * 0.7 - Y * s * U, Z];
+}
+function draw3d() {
+  const c = $('c3d'), [W, H] = fit(c), g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  const grid = Array.from({ length: ROWS }, (_, a) => {
+    const row = hist[hist.length - 1 - a];
+    if (!row) return new Array(COLS).fill(0);
+    return row.spec.map(p => Math.min(9, 2.2 * Math.log(1 + p)));
+  });
+  const DX = 19.2 / (COLS - 1), P = (a, j) => proj((j - (COLS - 1) / 2) * DX, grid[a][j], -30 + a * 0.9, W, H);
+  const cells = [];
+  for (let a = 0; a < ROWS - 1; a++) for (let j = 0; j < COLS - 1; j++) {
+    const q = [P(a, j), P(a, j + 1), P(a + 1, j + 1), P(a + 1, j)];
+    const h = (grid[a][j] + grid[a][j + 1] + grid[a + 1][j] + grid[a + 1][j + 1]) / 36;
+    cells.push({ q, h, d: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4 });
+  }
+  cells.sort((p, q) => q.d - p.d);
+  for (const { q, h } of cells) {
+    g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+    g.fillStyle = `hsl(${215 - 190 * Math.min(1, h * 2)} 75% ${16 + 42 * Math.min(1, h * 2)}%)`; g.fill();
+    g.strokeStyle = 'rgba(91,157,255,.16)'; g.stroke();
+  }
+  g.fillStyle = '#7d879c'; g.font = `${11 * (devicePixelRatio || 1)}px sans-serif`;
+  for (const f of [0.1, 0.2, 0.5, 1, 2, 5]) {
+    const j = FREQS.reduce((b, v, i) => Math.abs(Math.log(v / f)) < Math.abs(Math.log(FREQS[b] / f)) ? i : b, 0);
+    const [px, py] = proj((j - (COLS - 1) / 2) * DX, 0, -31, W, H);
+    g.fillText(f + ' Hz', px - 14, py + 16 * (devicePixelRatio || 1));
+  }
+}
+const render = () => { draw2d(); draw3d(); };
+
+const es = new EventSource('/events');
+es.onmessage = e => {
+  const d = JSON.parse(e.data);
+  const b = $('badge'); b.className = d.state;
+  b.textContent = d.state === 'CALIB' ? `LEARNING ${Math.round(d.progress)}s` : (LABEL[d.state] || d.state);
+  $('mean').textContent = d.mean === null ? '–' : d.mean.toFixed(1) + ' dBm';
+  $('std').textContent = d.std === null ? '–' : d.std.toFixed(2) + ' dB';
+  $('thr').textContent = d.on_thr === null ? '–' : d.on_thr.toFixed(2) + ' dB';
+  $('n').textContent = d.fps === undefined ? '–' : d.fps.toFixed(1);
+  $('retry').textContent = d.retry === null || d.retry === undefined ? '–' : Math.round(d.retry * 100) + ' %';
+  $('demo').style.display = d.demo ? 'inline-block' : 'none';
+  $('target').textContent = d.cfg ? `Listening to "${d.cfg.ssid}" · channel ${d.cfg.chan} · ${d.cfg.iface}` : '';
+  setRunning(!!d.cfg);
+  const L = d.label;
+  $('lab-vide').disabled = $('lab-move').disabled = !d.cfg; $('lab-stop').disabled = !L;
+  $('lab-vide').classList.toggle('active', !!L && L.name === 'vide'); $('lab-move').classList.toggle('active', !!L && L.name === 'mouvement');
+  $('labinfo').textContent = L ? `Recording "${L.name === 'vide' ? 'empty room' : "I'm moving"}": ${Math.floor(L.secs / 60)} min ${L.secs % 60} s (auto-stop at 30 min).` : LABINFO;
+  if (d.cfg && document.activeElement !== $('ping')) $('ping').value = d.cfg.ping || '';
+  $('cusum').textContent = d.cusum === null || d.cusum === undefined ? '–' : Math.round(d.cusum * 100) + ' %';
+  $('peak').textContent = d.resp ? `${d.resp.hz.toFixed(2)} Hz (${Math.round(d.resp.hz * 60)}/min)` : '–';
+  const B = d.bfi;
+  $('bfirate').textContent = B ? B.rate.toFixed(1) : (d.cfg ? '0.0' : '–');
+  $('bfi-vht').textContent = B ? B.vht : '–'; $('bfi-he').textContent = B ? B.he : '–';
+  $('bfi-total').textContent = B ? B.total : '–';
+  $('bfi-clients').textContent = B && B.clients.length ? B.clients.join(', ') : (d.cfg ? 'none' : '–');
+  $('bfi-none').style.display = (d.cfg && B && B.rate === 0) ? 'inline-block' : 'none';
+  thr = d.on_thr;
+  if (d.spec) hist.push({ spec: d.spec });
+  if (d.std !== null && d.std !== undefined) series.push(d.std);
+  if (hist.length > ROWS) hist.shift();
+  if (series.length > ROWS * 2) series.shift();
+  render();
+};
+
+let drag = null;
+$('c3d').addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; e.target.setPointerCapture(e.pointerId); });
+$('c3d').addEventListener('pointerup', () => drag = null);
+$('c3d').addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw += (e.clientX - drag[0]) * 0.008; pitch = Math.max(0.1, Math.min(1.4, pitch + (e.clientY - drag[1]) * 0.008));
+  drag = [e.clientX, e.clientY]; render();
+});
+addEventListener('resize', render);
+
+(async () => {
+  const st = await api('/api/state');
+  $('noroot').style.display = (!st.root && !st.demo) ? 'inline-block' : 'none';
+  try { await loadIfaces(); } catch (e) { say(e.message); }
+  await doScan(); render();
+})();
+</script>
+</body>
+</html>
