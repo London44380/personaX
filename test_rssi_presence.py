@@ -1,9 +1,12 @@
 import math
 import random
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from label_report import analyze, render
-from control import parse_channels, parse_iw_dev, parse_scan, valid_ping_target
+from control import (disable_usb_autosuspend, parse_channels, parse_iw_dev, parse_scan,
+                      restore_managed, set_monitor, valid_ping_target)
 import json, os, stat, tempfile
 from rssi_presence import (Labeler, KIND_DATA, KIND_OTHER, KIND_RETRY, SPEC_FREQS, PresenceDetector, StateStore,
                            cusum_threshold, frame_kind, lomb_scargle)
@@ -165,6 +168,51 @@ class ParseTest(unittest.TestCase):
                          [("wlp2s0", "phy0", "managed"), ("wlx1", "phy1", "monitor")])
         info = "\t\t\t* 2412.0 MHz [1] (20.0 dBm)\n\t\t\t* 2467.0 MHz [12] (disabled)\n\t\t\t* 5180.0 MHz [36] (22.0 dBm)\n"
         self.assertEqual(parse_channels(info), [1, 36])
+
+
+class UsbAutosuspendTest(unittest.TestCase):
+    def _fake_net(self, tmp):
+        tmp = Path(tmp)
+        usbdev = tmp / "usb" / "3-3.1"
+        (usbdev / "power").mkdir(parents=True)
+        (usbdev / "power" / "control").write_text("auto")
+        (usbdev / "3-3.1:1.0").mkdir()
+        net = tmp / "net"
+        (net / "wlx1").mkdir(parents=True)
+        (net / "wlx1" / "device").symlink_to(usbdev / "3-3.1:1.0")
+        return net, usbdev / "power" / "control"
+
+    def test_writes_on_for_usb_iface(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            net, ctrl = self._fake_net(tmp)
+            disable_usb_autosuspend("wlx1", net_base=net)
+            self.assertEqual(ctrl.read_text(), "on")
+
+    def test_silent_noop_for_missing_or_non_usb_iface(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            net = Path(tmp) / "net"
+            net.mkdir()
+            disable_usb_autosuspend("wlp2s0", net_base=net)  # no such interface : no crash
+
+    @staticmethod
+    def _ok(calls):
+        def run(cmd, timeout=20):
+            calls.append(tuple(cmd))
+            return type("R", (), {"returncode": 0, "stderr": ""})()
+        return run
+
+    def test_set_monitor_disables_autosuspend_before_switching_modes(self):
+        calls = []
+        with patch("control.disable_usb_autosuspend", lambda iface: calls.append("nosleep")), \
+             patch("control._run", self._ok(calls)):
+            set_monitor("wlx1", 6)
+        self.assertEqual(calls[0], "nosleep")
+
+    def test_restore_managed_brings_interface_back_up(self):
+        calls = []
+        with patch("control._run", self._ok(calls)):
+            restore_managed("wlx1")
+        self.assertEqual(calls[-1], ("ip", "link", "set", "wlx1", "up"))
 
 
 class StateTest(unittest.TestCase):

@@ -1,8 +1,10 @@
 import ipaddress
 import re
 import subprocess
+from pathlib import Path
 
 PING_INTERVAL = "0.05"
+NET_BASE = Path("/sys/class/net")
 
 
 def valid_ping_target(ip):
@@ -107,7 +109,21 @@ def _step(cmd):
         raise RuntimeError(f"{' '.join(cmd)} : {r.stderr.strip() or 'échec'}")
 
 
+def disable_usb_autosuspend(iface, net_base=NET_BASE):
+    """Some USB Wi-Fi adapters (the Alfa RT3070, already worked around for the same reason in
+    wifi-iso.sh's usb_nosleep()) go idle in monitor mode (near-zero traffic during calibration) and
+    get wedged by USB autosuspend : every later ip/iw call then fails with OSError ENETDOWN until
+    replugged. Best-effort and silent : no-op for a non-USB (e.g. PCI) interface."""
+    try:
+        ctrl = (net_base / iface / "device").resolve().parent / "power" / "control"
+        if ctrl.exists():
+            ctrl.write_text("on")
+    except OSError:
+        pass
+
+
 def set_monitor(iface, chan):
+    disable_usb_autosuspend(iface)
     _run(["nmcli", "dev", "set", iface, "managed", "no"])
     _step(["ip", "link", "set", iface, "down"])
     _step(["iw", "dev", iface, "set", "type", "monitor"])
@@ -119,3 +135,4 @@ def restore_managed(iface):
     _run(["ip", "link", "set", iface, "down"])
     _run(["iw", "dev", iface, "set", "type", "managed"])
     _run(["nmcli", "dev", "set", iface, "managed", "yes"])
+    _run(["ip", "link", "set", iface, "up"])
