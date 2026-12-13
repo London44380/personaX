@@ -1,0 +1,19 @@
+03:40:41 | LEARNING 0/3s | std 0.61
+03:40:42 | LEARNING 1/3s | std 0.57
+03:40:43 | LEARNING 2/3s | std 0.73
+03:40:44 | 20.0 fr/s | retries 5% | -50.0 dBm | std 0.73 | CUSUM   0% | EMPTY
+03:40:45 | 24.8 fr/s | retries 5% | -50.1 dBm | std 0.73 | CUSUM   0% | EMPTY
+03:40:46 | 25.0 fr/s | retries 2% | -50.0 dBm | std 0.75 | CUSUM  15% | EMPTY
+03:40:47 | 25.0 fr/s | retries 4% | -49.8 dBm | std 0.76 | CUSUM  20% | EMPTY
+03:40:48 | 25.0 fr/s | retries 4% | -49.9 dBm | std 0.74 | CUSUM   0% | EMPTY
+03:40:49 | 25.0 fr/s | retries 10% | -50.3 dBm | std 1.45 | CUSUM 200% | PRESENT
+03:40:50 | 25.0 fr/s | retries 11% | -50.2 dBm | std 2.05 | CUSUM 200% | PRESENT
+03:40:51 | 25.0 fr/s | retries 16% | -50.0 dBm | std 2.39 | CUSUM 200% | PRESENT
+03:40:52 | 25.0 fr/s | retries 24% | -50.0 dBm | std 2.75 | CUSUM 200% | PRESENT
+03:40:53 | 25.0 fr/s | retries 28% | -50.3 dBm | std 3.09 | CUSUM 200% | PRESENT
+03:40:54 | 25.0 fr/s | retries 27% | -50.0 dBm | std 3.25 | CUSUM 200% | PRESENT
+03:40:55 | 25.0 fr/s | retries 30% | -50.0 dBm | std 3.07 | CUSUM 200% | PRESENT
+03:40:56 | 25.0 fr/s | retries 28% | -50.4 dBm | std 2.98 | CUSUM 200% | PRESENT
+03:40:57 | 25.0 fr/s | retries 29% | -50.7 dBm | std 2.79 | CUSUM 200% | PRESENT
+03:40:58 | 25.0 fr/s | retries 26% | -50.5 dBm | std 2.85 | CUSUM 200% | PRESENT
+03:40:59 | 25.0 fr/s | retries 25% | -50.6 dBm | std 2.70 | CUSUM 200% | PRESENT

@@ -4,6 +4,8 @@ Detects presence and motion in a room from Wi-Fi signal fluctuations of your own
 
 **Use only on your own Wi-Fi network, or with the explicit consent of its owner.** The web UI requires you to confirm this for every network you select, and the tool only ever looks at traffic to/from the one access point you picked.
 
+![Demo: console `--demo` mode (simulated signal, no hardware needed)](docs/demo.gif)
+
 ## What it does
 
 - **RSSI motion detection**: puts a Wi-Fi adapter in monitor mode and watches the signal strength (RSSI) of frames from your own access point. A CUSUM change detector on the log-variance flags motion, with a threshold set from a target mean time between false alarms (Siegmund's ARL0), so sensitivity is expressed in "false alarms per hour/day" rather than an arbitrary number.
